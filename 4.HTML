@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Audit Verification Checklist — Dynamic</title>
+<meta name="description" content="Audit verification checklist with dynamic add/remove rows, auto Sl.No., print and CSV export." />
+
+<style>
+  /* ------------------------------
+     Basic theming & layout
+     Edit colors in :root for branding
+     ------------------------------ */
+  :root{
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --primary: #0f5aa6; /* blue */
+    --accent: #e9f3ff; /* light accent */
+    --muted: #6b7280;
+    --border: #e6eef8;
+    --success: #2b8a3e;
+    --danger: #c93b3b;
+    --shadow: 0 6px 18px rgba(15,90,166,0.08);
+    --radius: 10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background:linear-gradient(180deg,var(--bg),#eef6ff);
+    color:#0b1220;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:20px;
+  }
+
+  .container{
+    max-width:1200px;
+    margin:0 auto;
+    padding:18px;
+  }
+
+  header.app-header{
+    display:flex;
+    gap:16px;
+    align-items:flex-start;
+    justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:12px;
+    background:linear-gradient(135deg,var(--primary),#0b74d1);
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;
+    box-shadow:var(--shadow);
+    font-size:18px;
+  }
+  h1{margin:0;font-size:18px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  /* Header form row */
+  .meta-row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .field{
+    background:var(--card);
+    padding:10px 12px;
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    border:1px solid var(--border);
+    min-width:220px;
+  }
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field input[type="text"], .field select, .field input[type="date"]{
+    width:100%;padding:8px;border-radius:6px;border:1px solid #d6e6fb;
+    font-size:14px;
+  }
+
+  /* Controls */
+  .controls{
+    display:flex;gap:8px;align-items:center;
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;
+    background:var(--primary);color:white;border:none;cursor:pointer;font-weight:600;
+    box-shadow:0 6px 14px rgba(11,18,32,0.06);
+  }
+  .btn.secondary{background:transparent;color:var(--primary);border:1px solid var(--primary);font-weight:600}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px dashed #d8e8ff}
+  .btn.small{padding:6px 8px;font-size:13px;border-radius:6px}
+  .icon{width:16px;height:16px;display:inline-block;vertical-align:middle}
+
+  /* Card / table area */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:14px;
+    box-shadow:var(--shadow);
+    border:1px solid var(--border);
+    margin-bottom:16px;
+  }
+  .card h2{margin:0 0 8px 0;font-size:15px;display:flex;align-items:center;gap:8px}
+  .subtitle{color:var(--muted);font-size:13px;margin-bottom:8px}
+
+  /* Table responsive */
+  .table-wrap{overflow:auto;border-radius:8px;border:1px solid var(--border)}
+  table {
+    border-collapse:collapse;width:100%;min-width:900px;
+  }
+  th,td{
+    padding:8px 10px;text-align:left;border-bottom:1px solid #f1f7ff;
+    vertical-align:top;font-size:13px;
+  }
+  thead th{
+    position:sticky;top:0;background:linear-gradient(0deg,var(--card),var(--card));
+    z-index:2;font-weight:700;color:var(--primary);
+    border-bottom:2px solid var(--border);
+  }
+  tbody tr:nth-child(odd){background:linear-gradient(90deg,transparent,var(--accent))}
+  .particulars{min-width:340px}
+  .remarks textarea{min-height:44px;max-height:140px;width:100%;resize:vertical;padding:6px}
+
+  /* Actions inside table */
+  .row-actions button{background:transparent;border:none;cursor:pointer;padding:6px;border-radius:6px}
+  .row-actions button:focus{outline:2px solid rgba(11,90,166,0.12)}
+
+  /* Collapsible */
+  .collapsible-btn{background:transparent;border:1px dashed var(--border);padding:6px 8px;border-radius:6px;color:var(--primary);cursor:pointer}
+  .subtable{margin-top:8px;border-radius:8px;overflow:auto;border:1px solid #e6eef8}
+
+  /* Completed row */
+  .completed{opacity:0.6;background:linear-gradient(90deg,#f6fff4,transparent)}
+
+  /* Search & filters */
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .search{flex:1;min-width:220px}
+  .search input{width:100%;padding:10px;border-radius:8px;border:1px solid #d9e9ff}
+
+  /* Print friendly */
+  @media print{
+    body{background:white;padding:0}
+    header, .controls, .btn, .search, .toolbar{display:none}
+    .card{box-shadow:none;border:none}
+    table{min-width:0}
+  }
+
+  /* Responsive stacks for small screens */
+  @media (max-width:800px){
+    .meta-row{flex-direction:column}
+    .table-wrap{overflow:visible}
+    table{min-width:0}
+    thead{display:none}
+    tbody td{display:block;padding:8px;border-bottom:1px solid #f3f7ff}
+    tbody td::before{content:attr(data-label);display:block;font-weight:600;margin-bottom:6px;color:var(--muted)}
+    .particulars{min-width:auto}
+  }
+
+  footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:13px}
+  small.note{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <header class="app-header" aria-labelledby="pageTitle">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">AV</div>
+      <div>
+        <h1 id="pageTitle">Audit Verification Checklist</h1>
+        <p class="lead">Dynamic checklist — Add/Delete rows, auto Sl.No., collapsible RCM/TDS subtables, print & CSV export.</p>
+      </div>
+    </div>
+
+    <div class="meta-row" aria-hidden="false">
+      <div class="field" style="min-width:270px">
+        <label for="entityName">Name of the Entity</label>
+        <input id="entityName" type="text" placeholder="Enter entity name" aria-label="Name of the Entity" />
+      </div>
+      <div class="field">
+        <label for="finYear">Financial Year</label>
+        <select id="finYear" aria-label="Financial Year">
+          <option value="">Select year</option>
+          <option>2024-25</option>
+          <option>2023-24</option>
+          <option>2022-23</option>
+          <option>2021-22</option>
+        </select>
+      </div>
+
+      <div class="controls" style="margin-left:auto">
+        <div class="toolbar">
+          <div class="search" title="Search by Particular or Group">
+            <input id="searchBox" placeholder="Search Particulars or Group..." aria-label="Search Particulars or Group" />
+          </div>
+          <button id="addMainRowBtn" class="btn small" title="Add a new verification row">➕ Add Main Row</button>
+          <button id="printBtn" class="btn small" title="Print">🖨️ Print</button>
+          <button id="exportCSVBtn" class="btn small secondary" title="Export CSV">⬇️ Export CSV</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main checklist -->
+  <section class="card" aria-labelledby="mainChecklistTitle">
+    <h2 id="mainChecklistTitle">Verification Checklist</h2>
+    <p class="subtitle">Fill Prepared by / Verified by and Remarks. Use the Add Row button to insert new verification items.</p>
+
+    <div class="table-wrap" role="table" aria-label="Verification checklist table">
+      <table id="mainTable" class="main-table" role="grid">
+        <thead>
+          <tr>
+            <th style="width:60px">Sl.No.</th>
+            <th class="particulars">Particulars</th>
+            <th style="width:160px">Group</th>
+            <th style="width:150px">Prepared by</th>
+            <th style="width:150px">Verified By</th>
+            <th style="width:220px">Remarks</th>
+            <th style="width:140px">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="mainTbody">
+          <!-- Pre-populated rows (1..23) -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RCM subtable -->
+  <section class="card" aria-labelledby="rcmTitle">
+    <h2 id="rcmTitle">21. List of Transactions for which RCM is Applicable
+      <button id="toggleRCM" class="collapsible-btn" aria-expanded="true" aria-controls="rcmSection" style="margin-left:8px">Collapse</button>
+    </h2>
+    <div id="rcmSection" class="subtable" role="region">
+      <div style="padding:8px;display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <div class="subtitle">Add RCM transaction rows. Amount and Rate are numeric.</div>
+        <div>
+          <button id="addRcmRowBtn" class="btn small">➕ Add Row</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="rcmTable" role="grid">
+          <thead>
+            <tr>
+              <th style="width:60px">Sl.No.</th>
+              <th>Nature of Transactions</th>
+              <th>Total amount in P&L</th>
+              <th>RCM Rate (%)</th>
+              <th>RCM amount</th>
+              <th>RCM Paid</th>
+              <th>Comment</th>
+              <th style="width:90px">Action</th>
+            </tr>
+          </thead>
+          <tbody id="rcmTbody">
+            <!-- one empty default row -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TDS subtable -->
+  <section class="card" aria-labelledby="tdsTitle">
+    <h2 id="tdsTitle">22. List of Transactions for which TDS is Applicable
+      <button id="toggleTDS" class="collapsible-btn" aria-expanded="true" aria-controls="tdsSection" style="margin-left:8px">Collapse</button>
+    </h2>
+    <div id="tdsSection" class="subtable" role="region">
+      <div style="padding:8px;display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <div class="subtitle">Add TDS transaction rows. Amount and Rate are numeric.</div>
+        <div><button id="addTdsRowBtn" class="btn small">➕ Add Row</button></div>
+      </div>
+      <div class="table-wrap">
+        <table id="tdsTable" role="grid">
+          <thead>
+            <tr>
+              <th style="width:60px">Sl.No.</th>
+              <th>Nature of Transactions</th>
+              <th>Total amount in P&L</th>
+              <th>TDS Rate (%)</th>
+              <th>TDS amount</th>
+              <th>TDS Paid</th>
+              <th>Comment</th>
+              <th style="width:90px">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tdsTbody">
+            <!-- one empty default row -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <small class="note">Verifier Signature: ______________________ &nbsp;&nbsp; Verified Date: <span id="verifiedDateText">__________</span></small>
+    <small class="note">Designed for office use • Offline • Accessible</small>
+  </footer>
+</div>
+
+<script>
+/* ============================
+   Audit Checklist — dynamic behaviors
+   - Adds/removes rows for main, RCM, TDS
+   - Auto-updates Sl.No.
+   - Search filter for main table
+   - Print (printer friendly)
+   - Export CSV (includes RCM/TDS)
+   - Accessible attributes where relevant
+   ============================ */
+
+/* ------- Data: default rows (1..23) ------- */
+const defaultRows = [
+  "Previous year Balance verification",
+  "GST Reconciliation",
+  "26AS Reconciliation",
+  "AIS Reconciliation",
+  "Sundry Creditors Balance Confirmation",
+  "Sundry Debtors balance Confirmation",
+  "Bank Balance Verification",
+  "Cash Balance Confirmation MRL",
+  "Inventory Balance Confirmation MRL",
+  "Investemenst Balance Verification",
+  "Secured Loans Balance Verification",
+  "Unsecured Loans Balance Verification",
+  "Income tax provisions verification",
+  "Depreciation workings verification - Books",
+  "Depreciation workings verification - IT",
+  "Other Income verification",
+  "Deferred tax calcuation",
+  "GST Credit Ledger Balance Reconciliation",
+  "GST Cash Ledger Balance Reconciliation",
+  "GST RCM Ledger Balance Reconciliation",
+  "List of Transactions for which RCM is Applicable",
+  "List of Transactions for which TDS is Applicable",
+  "Accounting Policy Verification"
+];
+
+/* ------- References ------- */
+const mainTbody = document.getElementById('mainTbody');
+const rcmTbody = document.getElementById('rcmTbody');
+const tdsTbody = document.getElementById('tdsTbody');
+
+const addMainRowBtn = document.getElementById('addMainRowBtn');
+const addRcmRowBtn = document.getElementById('addRcmRowBtn');
+const addTdsRowBtn = document.getElementById('addTdsRowBtn');
+
+const searchBox = document.getElementById('searchBox');
+const printBtn = document.getElementById('printBtn');
+const exportCSVBtn = document.getElementById('exportCSVBtn');
+
+const toggleRCM = document.getElementById('toggleRCM');
+const toggleTDS = document.getElementById('toggleTDS');
+
+/* ------- Utilities ------- */
+function el(tag, attrs = {}, ...children){
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>{
+    if(k === 'class') e.className = v;
+    else if(k === 'html') e.innerHTML = v;
+    else e.setAttribute(k,v);
+  });
+  children.forEach(c=>{ if(c instanceof Node) e.appendChild(c); else if(c!=null) e.appendChild(document.createTextNode(String(c))); });
+  return e;
+}
+
+/* ------- Render main rows (pre-populated) ------- */
+function createMainRow(particular = "", group="", prepared="", verified="", remarks=""){
+  const tr = document.createElement('tr');
+
+  const slTd = el('td', {}, '');
+  const partTd = el('td', {class:'particulars'}, el('input',{type:'text', value:particular, 'aria-label':'Particulars', placeholder:'Particulars'}));
+  const groupTd = el('td', {}, createGroupSelect(group));
+  const prepTd = el('td', {}, el('input',{type:'text', value:prepared, placeholder:'Prepared by', 'aria-label':'Prepared by'}));
+  const verTd = el('td', {}, el('input',{type:'text', value:verified, placeholder:'Verified by','aria-label':'Verified by'}));
+  const remarksTd = el('td', {class:'remarks'}, el('textarea', {placeholder:'Remarks','aria-label':'Remarks'}, remarks));
+  const actionsTd = el('td', {class:'row-actions'}, );
+
+  // Completed checkbox + delete button
+  const completedLabel = el('label', {style:'display:inline-flex;align-items:center;gap:6px;'});
+  const completedCheckbox = el('input', {type:'checkbox', title:'Mark as completed', 'aria-label':'Mark row completed'});
+  completedCheckbox.addEventListener('change', ()=> {
+    if(completedCheckbox.checked) tr.classList.add('completed');
+    else tr.classList.remove('completed');
+  });
+  completedLabel.appendChild(completedCheckbox);
+  completedLabel.appendChild(document.createTextNode('Completed'));
+
+  const delBtn = el('button', {title:'Delete row','aria-label':'Delete row'}, '🗑️');
+  delBtn.addEventListener('click', ()=>{
+    tr.remove();
+    renumberTable(mainTbody);
+  });
+
+  actionsTd.appendChild(el('div', {style:'display:flex;gap:8px;align-items:center;'}, completedLabel, delBtn));
+
+  tr.appendChild(slTd);
+  tr.appendChild(partTd);
+  tr.appendChild(groupTd);
+  tr.appendChild(prepTd);
+  tr.appendChild(verTd);
+  tr.appendChild(remarksTd);
+  tr.appendChild(actionsTd);
+
+  // For responsive mode: add data-label attributes
+  setDataLabels(tr, ['Sl.No.','Particulars','Group','Prepared by','Verified by','Remarks','Actions']);
+
+  return tr;
+}
+
+function createGroupSelect(selected=''){
+  const sel = el('select', {'aria-label':'Group'});
+  const opts = ['','Finance','Tax','Audit','Legal','Operations','Other'];
+  opts.forEach(o => {
+    const option = el('option', {value:o}, o);
+    if(o===selected) option.selected = true;
+    sel.appendChild(option);
+  });
+  return sel;
+}
+
+function setDataLabels(tr, labels){
+  Array.from(tr.children).forEach((td,i)=>{
+    td.setAttribute('data-label', labels[i] || '');
+  });
+}
+
+function renumberTable(tbody){
+  Array.from(tbody.children).forEach((row,i)=>{
+    row.children[0].innerText = i+1;
+  });
+}
+
+/* ------- Create RCM/TDS rows ------- */
+function createRcmRow(nature='', total='', rate='', amount='', paid=false, comment=''){
+  const tr = document.createElement('tr');
+  tr.appendChild(el('td', {}, '')); // Sl.No
+  tr.appendChild(el('td', {}, el('input',{type:'text', placeholder:'Nature of Transactions', value:nature})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'Total amount in P&L', value:total, min:0, step:'0.01'})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'Rate (%)', value:rate, min:0, step:'0.01'})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'RCM amount', value:amount, min:0, step:'0.01', readonly:true})));
+  tr.appendChild(el('td', {}, el('input',{type:'checkbox', title:'RCM Paid', checked: paid})));
+  tr.appendChild(el('td', {}, el('input',{type:'text', placeholder:'Comment', value:comment})));
+  const actionTd = el('td', {}, );
+  const delBtn = el('button', {title:'Delete row','aria-label':'Delete row'}, '🗑️');
+  delBtn.addEventListener('click', ()=>{
+    tr.remove();
+    renumberTable(rcmTbody);
+  });
+  actionTd.appendChild(delBtn);
+  tr.appendChild(actionTd);
+  setDataLabels(tr, ['Sl.No.','Nature','Total','Rate','Amount','Paid','Comment','Action']);
+
+  // auto-calc amount when total or rate changes
+  const totalInp = tr.querySelector('input[type="number"]:nth-of-type(1)');
+  const rateInp = tr.querySelector('input[type="number"]:nth-of-type(2)');
+  const amountInp = tr.querySelector('input[type="number"]:nth-of-type(3)');
+  function calc(){
+    const t = parseFloat(totalInp.value) || 0;
+    const r = parseFloat(rateInp.value) || 0;
+    amountInp.value = ((t * r)/100).toFixed(2);
+  }
+  totalInp.addEventListener('input', calc);
+  rateInp.addEventListener('input', calc);
+
+  return tr;
+}
+
+function createTdsRow(nature='', total='', rate='', amount='', paid=false, comment=''){
+  const tr = document.createElement('tr');
+  tr.appendChild(el('td', {}, '')); // Sl.No
+  tr.appendChild(el('td', {}, el('input',{type:'text', placeholder:'Nature of Transactions', value:nature})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'Total amount in P&L', value:total, min:0, step:'0.01'})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'Rate (%)', value:rate, min:0, step:'0.01'})));
+  tr.appendChild(el('td', {}, el('input',{type:'number', placeholder:'TDS amount', value:amount, min:0, step:'0.01', readonly:true})));
+  tr.appendChild(el('td', {}, el('input',{type:'checkbox', title:'TDS Paid', checked: paid})));
+  tr.appendChild(el('td', {}, el('input',{type:'text', placeholder:'Comment', value:comment})));
+  const actionTd = el('td', {}, );
+  const delBtn = el('button', {title:'Delete row','aria-label':'Delete row'}, '🗑️');
+  delBtn.addEventListener('click', ()=>{
+    tr.remove();
+    renumberTable(tdsTbody);
+  });
+  actionTd.appendChild(delBtn);
+  tr.appendChild(actionTd);
+  setDataLabels(tr, ['Sl.No.','Nature','Total','Rate','Amount','Paid','Comment','Action']);
+
+  const totalInp = tr.querySelector('input[type="number"]:nth-of-type(1)');
+  const rateInp = tr.querySelector('input[type="number"]:nth-of-type(2)');
+  const amountInp = tr.querySelector('input[type="number"]:nth-of-type(3)');
+  function calc(){
+    const t = parseFloat(totalInp.value) || 0;
+    const r = parseFloat(rateInp.value) || 0;
+    amountInp.value = ((t * r)/100).toFixed(2);
+  }
+  totalInp.addEventListener('input', calc);
+  rateInp.addEventListener('input', calc);
+
+  return tr;
+}
+
+/* ------- Initialize default content ------- */
+function init(){
+  // Populate main table with defaults
+  defaultRows.forEach(text => {
+    const isSpecial = (text.includes('RCM') || text.includes('TDS'));
+    // For RCM/TDS listing rows we keep them as simple non-editable to avoid confusion
+    const row = createMainRow(text, '', '', '', '');
+    mainTbody.appendChild(row);
+  });
+  renumberTable(mainTbody);
+
+  // Add one sample empty row in RCM and TDS
+  rcmTbody.appendChild(createRcmRow());
+  renumberTable(rcmTbody);
+
+  tdsTbody.appendChild(createTdsRow());
+  renumberTable(tdsTbody);
+
+  // Set verified date placeholder
+  const verDateEl = document.getElementById('verifiedDateText');
+  const today = new Date().toLocaleDateString();
+  verDateEl.innerText = today;
+}
+
+/* ------- Event handlers ------- */
+addMainRowBtn.addEventListener('click', ()=>{
+  const newRow = createMainRow('', '', '', '', '');
+  mainTbody.appendChild(newRow);
+  renumberTable(mainTbody);
+  // focus the particulars input of new row
+  const last = mainTbody.lastElementChild;
+  setTimeout(()=> last.querySelector('input[type="text"]').focus(), 60);
+});
+
+addRcmRowBtn.addEventListener('click', ()=>{
+  rcmTbody.appendChild(createRcmRow());
+  renumberTable(rcmTbody);
+});
+
+addTdsRowBtn.addEventListener('click', ()=>{
+  tdsTbody.appendChild(createTdsRow());
+  renumberTable(tdsTbody);
+});
+
+/* Toggle collapse */
+toggleRCM.addEventListener('click', ()=>{
+  const sec = document.getElementById('rcmSection');
+  const expanded = toggleRCM.getAttribute('aria-expanded') === 'true';
+  sec.style.display = expanded ? 'none' : '';
+  toggleRCM.setAttribute('aria-expanded', String(!expanded));
+  toggleRCM.textContent = expanded ? 'Expand' : 'Collapse';
+});
+toggleTDS.addEventListener('click', ()=>{
+  const sec = document.getElementById('tdsSection');
+  const expanded = toggleTDS.getAttribute('aria-expanded') === 'true';
+  sec.style.display = expanded ? 'none' : '';
+  toggleTDS.setAttribute('aria-expanded', String(!expanded));
+  toggleTDS.textContent = expanded ? 'Expand' : 'Collapse';
+});
+
+/* Search filter for main table */
+searchBox.addEventListener('input', ()=>{
+  const q = searchBox.value.trim().toLowerCase();
+  Array.from(mainTbody.children).forEach(row=>{
+    const part = (row.querySelector('input[type="text"]')?.value || '').toLowerCase();
+    const group = (row.querySelector('select')?.value || '').toLowerCase();
+    if(!q || part.includes(q) || group.includes(q)){
+      row.style.display = '';
+    } else row.style.display = 'none';
+  });
+});
+
+/* Print handler: open print dialog, hide controls via CSS @media print */
+printBtn.addEventListener('click', ()=>{
+  window.print();
+});
+
+/* Export CSV:
+   - Exports main table, then RCM and TDS blocks
+   - CSV headers are descriptive
+*/
+function escapeCsv(val){
+  if(val == null) return '';
+  const s = String(val);
+  if(s.includes('"') || s.includes(',') || s.includes('\n')) return `"${s.replace(/"/g,'""')}"`;
+  return s;
+}
+
+exportCSVBtn.addEventListener('click', ()=>{
+  const rows = [];
+  // Header metadata
+  const entity = document.getElementById('entityName').value || '';
+  const finYear = document.getElementById('finYear').value || '';
+  rows.push(['Entity', entity]);
+  rows.push(['Financial Year', finYear]);
+  rows.push([]);
+
+  // Main table
+  rows.push(['Main Verification Checklist']);
+  rows.push(['Sl.No.','Particulars','Group','Prepared by','Verified by','Remarks','Completed']);
+  Array.from(mainTbody.children).forEach((tr, i)=>{
+    if(tr.style.display === 'none') return; // skip hidden by filter
+    const sl = (i+1);
+    const part = tr.querySelector('input[type="text"]')?.value || tr.querySelector('input[type="text"]')?.placeholder || '';
+    const group = tr.querySelector('select')?.value || '';
+    const prep = tr.querySelector('input[placeholder="Prepared by"]')?.value || tr.querySelector('input[placeholder="Prepared by"]')?.value || tr.children[3].querySelector('input')?.value || '';
+    const ver = tr.children[4].querySelector('input')?.value || '';
+    const rem = tr.children[5].querySelector('textarea')?.value || '';
+    const completed = tr.querySelector('input[type="checkbox"]')?.checked ? 'Yes':'No';
+    rows.push([sl,part,group,prep,ver,rem,completed]);
+  });
+  rows.push([]);
+
+  // RCM
+  rows.push(['RCM Transactions']);
+  rows.push(['Sl.No.','Nature of Transactions','Total amount in P&L','RCM Rate (%)','RCM amount','RCM Paid','Comment']);
+  Array.from(rcmTbody.children).forEach((tr,i)=>{
+    const sl = i+1;
+    const cells = tr.querySelectorAll('input, select');
+    const nature = tr.children[1].querySelector('input')?.value || '';
+    const total = tr.children[2].querySelector('input')?.value || '';
+    const rate = tr.children[3].querySelector('input')?.value || '';
+    const amount = tr.children[4].querySelector('input')?.value || '';
+    const paid = tr.children[5].querySelector('input')?.checked ? 'Yes':'No';
+    const comment = tr.children[6].querySelector('input')?.value || '';
+    rows.push([sl,nature,total,rate,amount,paid,comment]);
+  });
+  rows.push([]);
+
+  // TDS
+  rows.push(['TDS Transactions']);
+  rows.push(['Sl.No.','Nature of Transactions','Total amount in P&L','TDS Rate (%)','TDS amount','TDS Paid','Comment']);
+  Array.from(tdsTbody.children).forEach((tr,i)=>{
+    const sl = i+1;
+    const nature = tr.children[1].querySelector('input')?.value || '';
+    const total = tr.children[2].querySelector('input')?.value || '';
+    const rate = tr.children[3].querySelector('input')?.value || '';
+    const amount = tr.children[4].querySelector('input')?.value || '';
+    const paid = tr.children[5].querySelector('input')?.checked ? 'Yes':'No';
+    const comment = tr.children[6].querySelector('input')?.value || '';
+    rows.push([sl,nature,total,rate,amount,paid,comment]);
+  });
+
+  // Convert to CSV string
+  const csv = rows.map(r => r.map(c=>escapeCsv(c)).join(',')).join('\r\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeEntity = (entity || 'audit-checklist').replace(/[^a-z0-9_\-]/ig,'_');
+  a.download = `${safeEntity || 'audit'}_checklist.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 2000);
+});
+
+/* Keyboard accessibility: Enter on search should focus first visible particular */
+searchBox.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter'){
+    const first = mainTbody.querySelector('tr:not([style*="display: none"]) input[type="text"]');
+    if(first) first.focus();
+  }
+});
+
+/* Initial render */
+init();
+
+/* Expose renumber in case developer wants to call externally */
+window.renumberTable = renumberTable;
+
+/* Basic client-side validation example (can be extended) */
+window.addEventListener('beforeunload', (e)=>{
+  // Optionally warn if form has unsaved changes - kept minimal to avoid interruption
+});
+
+/* End script */
+</script>
+</body>
+</html>
